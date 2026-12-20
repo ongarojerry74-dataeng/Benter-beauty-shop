@@ -1,6 +1,6 @@
 (() => {
   const C = window.BENTER_CHAT;
-  if (!C || document.getElementById('bb-chat')) return;
+  if (!C?.url || document.getElementById('bb-chat')) return;
 
   const STORE = 'bb_chat_v1';
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -17,12 +17,12 @@
   #bb-chat *{box-sizing:border-box}
   #bb-fab{width:58px;height:58px;border-radius:50%;border:0;background:linear-gradient(135deg,#9333ea,#6b21a8);color:#fff;font-size:26px;cursor:pointer;box-shadow:0 8px 24px rgba(107,33,168,.4);transition:transform .2s}
   #bb-fab:hover{transform:scale(1.07)}
-  #bb-panel{position:absolute;right:0;bottom:72px;width:360px;max-width:calc(100vw - 24px);height:520px;max-height:calc(100vh - 110px);background:#fff;border-radius:18px;box-shadow:0 12px 40px rgba(88,28,135,.3);border:1px solid #e9d5ff;display:none;flex-direction:column;overflow:hidden}
+  #bb-panel{position:absolute;right:0;bottom:72px;width:360px;max-width:calc(100vw - 24px);height:520px;max-height:calc(100dvh - 110px);background:#fff;border-radius:18px;box-shadow:0 12px 40px rgba(88,28,135,.3);border:1px solid #e9d5ff;display:none;flex-direction:column;overflow:hidden}
   #bb-panel.open{display:flex}
   .bb-head{background:#7e22ce;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;font-family:'Century Gothic',Questrial,sans-serif;font-weight:700}
   .bb-head small{display:block;opacity:.85;font-size:11px;font-weight:400;font-family:Montserrat,sans-serif}
   .bb-head button{background:none;border:0;color:#fff;cursor:pointer;font-size:16px;margin-left:10px}
-  #bb-msgs{flex:1;overflow-y:auto;padding:14px;background:#faf5ff;display:flex;flex-direction:column;gap:10px}
+  #bb-msgs{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px;background:#faf5ff;display:flex;flex-direction:column;gap:10px}
   .bb-m{max-width:86%;padding:10px 13px;border-radius:14px;font-size:13.5px;line-height:1.5;word-wrap:break-word}
   .bb-m.bot{background:#fff;border:1px solid #e9d5ff;align-self:flex-start;border-bottom-left-radius:4px;color:#374151}
   .bb-m.user{background:#7e22ce;color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
@@ -37,7 +37,12 @@
   .bb-dots span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:#a855f7;animation:bb-b 1s infinite}
   .bb-dots span:nth-child(2){animation-delay:.15s}.bb-dots span:nth-child(3){animation-delay:.3s}
   @keyframes bb-b{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-5px);opacity:1}}
-  @media(max-width:480px){#bb-chat{right:12px;bottom:12px}#bb-panel{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;border-radius:0;border:0}}`;
+  @media(max-width:480px){
+    #bb-chat{right:12px;bottom:max(12px,env(safe-area-inset-bottom))}
+    #bb-panel{position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;border:0}
+    #bb-chat.open #bb-fab{display:none}
+    .bb-form input{font-size:16px}
+  }`;
   document.head.appendChild(style);
 
   const root = document.createElement('div');
@@ -54,6 +59,7 @@
 
   const $ = s => root.querySelector(s);
   const panel = $('#bb-panel'), msgs = $('#bb-msgs'), input = $('#bb-input'), sendBtn = $('#bb-send');
+  const fab = $('#bb-fab');
   let busy = false;
 
   function add(role, text) {
@@ -87,7 +93,6 @@
     busy = true; sendBtn.disabled = true; input.value = '';
     msgs.querySelector('.bb-chips')?.remove();
     add('user', text);
-    history.push({ role: 'user', content: text }); save();
 
     const typing = document.createElement('div');
     typing.className = 'bb-m bot bb-dots'; typing.innerHTML = '<span></span><span></span><span></span>';
@@ -95,27 +100,37 @@
 
     let reply, ok = false;
     try {
-      const r = await fetch(C.endpoint, {
+      const r = await fetch(C.url, {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ csrf: C.csrf, messages: history.slice(-10) })
+        body: JSON.stringify({ csrf: C.csrf, message: text, history: history.slice(-12) })
       });
       const d = await r.json().catch(() => ({}));
-      reply = d.reply || 'Sorry, something went wrong. Please try again.';
+      reply = d.message || 'Sorry, something went wrong. Please try again.';
       ok = !!d.ok;
     } catch { reply = 'Network problem. Please check your connection and try again.'; }
 
     typing.remove();
     add('bot', reply);
-    if (ok) { history.push({ role: 'assistant', content: reply }); save(); }
+    if (ok) {
+      history.push({ role: 'user', content: text }, { role: 'assistant', content: reply });
+      if (history.length > 12) history.splice(0, history.length - 12);
+      save();
+    }
     busy = false; sendBtn.disabled = false; input.focus();
   }
 
-  const toggle = open => { panel.classList.toggle('open', open); if (open) { input.focus(); msgs.scrollTop = msgs.scrollHeight; } };
-  $('#bb-fab').onclick = () => toggle(!panel.classList.contains('open'));
+  const toggle = open => {
+    panel.classList.toggle('open', open);
+    root.classList.toggle('open', open);
+    fab.setAttribute('aria-expanded', String(open));
+    if (open) { input.focus(); msgs.scrollTop = msgs.scrollHeight; }
+  };
+  fab.onclick = () => toggle(!panel.classList.contains('open'));
   $('#bb-close').onclick = () => toggle(false);
   $('#bb-clear').onclick = () => { history = []; save(); greet(); };
   root.querySelector('form').addEventListener('submit', e => { e.preventDefault(); send(input.value); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel.classList.contains('open')) toggle(false); });
 
   restore();
 })();
