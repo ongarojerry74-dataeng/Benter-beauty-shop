@@ -1,0 +1,8 @@
+{
+  "name": "benter/beauty-shop",
+  "license": "proprietary",
+  "require": {
+    "php": ">=8.3",
+    "phpmailer/phpmailer": "^7.5"
+  }
+}
