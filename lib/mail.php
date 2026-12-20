@@ -14,6 +14,7 @@ function mail_layout(string $title, string $body): string {
 function send_mail(string $to, string $name, string $subject, string $bodyHtml): bool {
     $m = new PHPMailer(true);
     try {
+        $verifyTls = filter_var(env('MAIL_VERIFY_TLS', true), FILTER_VALIDATE_BOOLEAN);
         $m->isSMTP();
         $m->Host       = (string) env('MAIL_HOST');
         $m->SMTPAuth   = true;
@@ -22,17 +23,14 @@ function send_mail(string $to, string $name, string $subject, string $bodyHtml):
         $m->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
         $m->Port       = (int) env('MAIL_PORT', 587);
         $m->CharSet    = 'UTF-8';
+        $smtpOptions = [
+            'verify_peer'       => $verifyTls,
+            'verify_peer_name'  => $verifyTls,
+            'allow_self_signed' => !$verifyTls,
+        ];
         $caFile = (string) env('MAIL_CAFILE', '');
-        if ($caFile !== '' && is_file($caFile)) {
-            $m->SMTPOptions = [
-                'ssl' => [
-                    'verify_peer'       => true,
-                    'verify_peer_name'  => true,
-                    'allow_self_signed' => false,
-                    'cafile'            => $caFile,
-                ],
-            ];
-        }
+        if ($verifyTls && $caFile !== '' && is_file($caFile)) $smtpOptions['cafile'] = $caFile;
+        $m->SMTPOptions = ['ssl' => $smtpOptions];
         $m->setFrom((string) env('MAIL_FROM', env('MAIL_USER')), (string) env('MAIL_FROM_NAME', 'Benter Beauty Shop'));
         $m->addAddress($to, $name);
         $m->isHTML(true);

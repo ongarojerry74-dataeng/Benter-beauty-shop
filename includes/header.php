@@ -18,7 +18,7 @@ tailwind.config = { theme: { extend: {
 }}};
 </script>
 <style>
-  body{font-family:'Montserrat',sans-serif}
+  body{font-family:'Montserrat',sans-serif;overflow-x:hidden}
   h1,h2,h3,h4,.font-heading{font-family:'Century Gothic',Questrial,sans-serif}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.65rem 1.25rem;border-radius:.75rem;font-weight:600;transition:.2s}
   .btn-primary{background:#7e22ce;color:#fff}.btn-primary:hover{background:#6b21a8}
@@ -47,6 +47,14 @@ tailwind.config = { theme: { extend: {
   .chat-form input:focus{outline:2px solid #a855f7;border-color:transparent}
   .chat-form button{border:0;border-radius:.75rem;padding:.65rem .85rem;background:#7e22ce;color:#fff;font-weight:600;cursor:pointer}
   .chat-form button:disabled,.chat-form input:disabled{opacity:.65;cursor:not-allowed}
+  @media(max-width:480px){
+    .header-brand{font-size:1.05rem}
+    .header-actions{gap:.35rem}
+    .header-actions .btn{padding:.5rem .65rem;font-size:.78rem}
+    .chat-panel{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0;border:0}
+    .chat-launcher{right:.75rem;bottom:.75rem}
+    .chat-form{padding-bottom:max(.75rem,env(safe-area-inset-bottom))}
+  }
 </style>
 </head>
 <body class="bg-brand-50 text-gray-800 min-h-screen flex flex-col">
@@ -57,7 +65,7 @@ tailwind.config = { theme: { extend: {
       <?php if ($dash): ?>
         <button id="menuBtn" class="lg:hidden p-2 rounded-lg hover:bg-brand-100" aria-label="Menu">☰</button>
       <?php endif; ?>
-      <a href="<?= url() ?>" class="font-heading text-xl font-bold text-brand-700">💜 Benter Beauty</a>
+      <a href="<?= url() ?>" class="header-brand font-heading text-xl font-bold text-brand-700">💜 Benter Beauty</a>
     </div>
 
     <?php if (!$dash): ?>
@@ -68,7 +76,7 @@ tailwind.config = { theme: { extend: {
     </nav>
     <?php endif; ?>
 
-    <div class="flex items-center gap-2">
+    <div class="header-actions flex items-center gap-2">
       <?php if ($u): ?>
         <?php if (!$dash): ?><a class="btn btn-outline text-sm" href="<?= url($u['role'] . '/dashboard.php') ?>">Dashboard</a><?php endif; ?>
         <span class="hidden sm:inline text-sm text-gray-600"><?= e($u['name']) ?></span>

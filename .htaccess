@@ -1,0 +1,7 @@
+# Benter chatbot: appends the chat widget loader to every HTML page
+<IfModule mod_php.c>
+  php_value auto_append_file "C:/xampp/htdocs/Benter-beauty-shop/chatbot/inject.php"
+</IfModule>
+<IfModule mod_php8.c>
+  php_value auto_append_file "C:/xampp/htdocs/Benter-beauty-shop/chatbot/inject.php"
+</IfModule>
