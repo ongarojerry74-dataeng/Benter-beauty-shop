@@ -95,9 +95,14 @@ tailwind.config = { theme: { extend: {
 </header>
 
 <div id="toast" class="fixed top-20 right-4 z-50 space-y-2"></div>
-<script>window.BENTER_CHAT = { url: <?= json_encode(url('api/chat.php')) ?>, csrf: <?= json_encode(csrf()) ?> };</script>
+<script>window.BENTER_CHAT = {
+  url: <?= json_encode(url('api/chat.php')) ?>,
+  csrf: <?= json_encode(csrf()) ?>,
+  uid: <?= json_encode($u['id'] ?? 0) ?>,
+  name: <?= json_encode(explode(' ', $u['name'] ?? '')[0] ?: '') ?>
+};</script>
 <script src="<?= url('assets/js/password-toggle.js') ?>?v=2"></script>
-<script src="<?= url('chatbot/chatbot.js') ?>?v=2" defer></script>
+<script src="<?= url('chatbot/chatbot.js') ?>?v=3" defer></script>
 <?php foreach (flashes() as [$t, $m]): ?>
   <div class="max-w-2xl mx-auto mt-4 w-[92%] px-4 py-3 rounded-xl text-sm <?= $t === 'error' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' ?>"><?= e($m) ?></div>
 <?php endforeach; ?>

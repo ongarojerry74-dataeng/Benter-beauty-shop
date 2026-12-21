@@ -2,14 +2,12 @@
   const C = window.BENTER_CHAT;
   if (!C?.url || document.getElementById('bb-chat')) return;
 
-  const STORE = 'bb_chat_v1';
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^[-*] /gm, '• ').replace(/\n/g, '<br>');
 
-  // history is tied to the logged-in user so one person never sees another's chat
   let history = [];
-  try { const s = JSON.parse(sessionStorage.getItem(STORE) || '{}'); if (s.uid === C.uid) history = s.items || []; } catch {}
-  const save = () => sessionStorage.setItem(STORE, JSON.stringify({ uid: C.uid, items: history.slice(-20) }));
+  let conversationId = 0;
+  try { sessionStorage.removeItem('bb_chat_v1'); } catch {}
 
   const style = document.createElement('style');
   style.textContent = `
@@ -81,15 +79,10 @@
     msgs.appendChild(chips);
   }
 
-  function restore() {
-    if (!history.length) return greet();
-    msgs.innerHTML = '';
-    history.forEach(m => add(m.role === 'user' ? 'user' : 'bot', m.content));
-  }
-
   async function send(text) {
     text = (text || '').trim();
     if (!text || busy) return;
+    const currentConversation = conversationId;
     busy = true; sendBtn.disabled = true; input.value = '';
     msgs.querySelector('.bb-chips')?.remove();
     add('user', text);
@@ -110,17 +103,27 @@
       ok = !!d.ok;
     } catch { reply = 'Network problem. Please check your connection and try again.'; }
 
+    if (currentConversation !== conversationId) return;
     typing.remove();
     add('bot', reply);
     if (ok) {
       history.push({ role: 'user', content: text }, { role: 'assistant', content: reply });
       if (history.length > 12) history.splice(0, history.length - 12);
-      save();
     }
     busy = false; sendBtn.disabled = false; input.focus();
   }
 
+  function resetConversation() {
+    conversationId++;
+    history = [];
+    busy = false;
+    sendBtn.disabled = false;
+    input.value = '';
+    greet();
+  }
+
   const toggle = open => {
+    if (!open && panel.classList.contains('open')) resetConversation();
     panel.classList.toggle('open', open);
     root.classList.toggle('open', open);
     fab.setAttribute('aria-expanded', String(open));
@@ -128,9 +131,9 @@
   };
   fab.onclick = () => toggle(!panel.classList.contains('open'));
   $('#bb-close').onclick = () => toggle(false);
-  $('#bb-clear').onclick = () => { history = []; save(); greet(); };
+  $('#bb-clear').onclick = resetConversation;
   root.querySelector('form').addEventListener('submit', e => { e.preventDefault(); send(input.value); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel.classList.contains('open')) toggle(false); });
 
-  restore();
+  greet();
 })();
