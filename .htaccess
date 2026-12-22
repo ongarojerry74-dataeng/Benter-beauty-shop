@@ -1,0 +1,9 @@
+# Benter chatbot and account/profile extras
+<IfModule mod_php.c>
+  php_value auto_append_file  "C:/xampp/htdocs/Benter-beauty-shop/chatbot/inject.php"
+  php_value auto_prepend_file "C:/xampp/htdocs/Benter-beauty-shop/extras/boot.php"
+</IfModule>
+<IfModule mod_php8.c>
+  php_value auto_append_file  "C:/xampp/htdocs/Benter-beauty-shop/chatbot/inject.php"
+  php_value auto_prepend_file "C:/xampp/htdocs/Benter-beauty-shop/extras/boot.php"
+</IfModule>

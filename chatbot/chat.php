@@ -7,14 +7,14 @@ header('Cache-Control: no-store');
 
 function chat_out(bool $ok, string $reply, int $code = 200): never {
     http_response_code($code);
-    echo json_encode(['ok' => $ok, 'reply' => $reply]);
+    echo json_encode(['ok' => $ok, 'message' => $reply]);
     exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') chat_out(false, 'Invalid request.', 405);
 $in = json_decode((string) file_get_contents('php://input'), true);
 if (!is_array($in) || !hash_equals($_SESSION['csrf'] ?? '', (string) ($in['csrf'] ?? '')))
-    chat_out(false, 'Session expired. Please refresh the page.', 419);
+    chat_out(false, 'Session expired. Please refresh the page.', 403);
 
 $key = (string) env('GROQ_API_KEY', '');
 if ($key === '') chat_out(false, 'The assistant is not configured yet.', 503);
@@ -28,11 +28,28 @@ $_SESSION['chat_log'] = $log;
 
 // ---- sanitize conversation (only user/assistant roles, capped) ----
 $msgs = [];
-foreach (array_slice((array) ($in['messages'] ?? []), -10) as $m) {
-    $role = $m['role'] ?? '';
-    $text = trim((string) ($m['content'] ?? ''));
-    if (!in_array($role, ['user', 'assistant'], true) || $text === '') continue;
-    $msgs[] = ['role' => $role, 'content' => mb_substr($text, 0, $role === 'user' ? 500 : 800)];
+if (isset($in['messages'])) {
+    foreach (array_slice((array) $in['messages'], -10) as $m) {
+        if (!is_array($m)) continue;
+        $role = $m['role'] ?? '';
+        $text = trim((string) ($m['content'] ?? ''));
+        if (!in_array($role, ['user', 'assistant'], true) || $text === '') continue;
+        $msgs[] = ['role' => $role, 'content' => mb_substr($text, 0, $role === 'user' ? 500 : 800)];
+    }
+} else {
+    $history = $in['history'] ?? [];
+    if (!is_array($history) || count($history) > 12) chat_out(false, 'Conversation history is invalid.', 422);
+    foreach (array_slice($history, -12) as $m) {
+        if (!is_array($m)) chat_out(false, 'Conversation history is invalid.', 422);
+        $role = (string) ($m['role'] ?? '');
+        $text = trim((string) ($m['content'] ?? ''));
+        if (!in_array($role, ['user', 'assistant'], true) || $text === '' || strlen($text) > 2000)
+            chat_out(false, 'Conversation history is invalid.', 422);
+        $msgs[] = ['role' => $role, 'content' => mb_substr($text, 0, $role === 'user' ? 500 : 800)];
+    }
+    $message = trim((string) ($in['message'] ?? ''));
+    if ($message === '' || strlen($message) > 2000) chat_out(false, 'Please type a message.', 400);
+    $msgs[] = ['role' => 'user', 'content' => mb_substr($message, 0, 500)];
 }
 if (!$msgs || end($msgs)['role'] !== 'user') chat_out(false, 'Please type a message.', 400);
 

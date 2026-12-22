@@ -83,7 +83,7 @@ function require_role(string $role, bool $json = false): array {
 }
 function post_guard(): void {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_ok()) {
-        json_out(['ok' => false, 'message' => 'Invalid request. Refresh and try again.'], 419);
+        json_out(['ok' => false, 'message' => 'Invalid request. Refresh and try again.'], 403);
     }
 }
 function normalize_phone(string $p): ?string {

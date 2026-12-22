@@ -11,7 +11,7 @@ if (!is_array($payload)) json_out(['ok' => false, 'message' => 'Invalid request.
 
 $csrf = (string) ($payload['csrf'] ?? '');
 if ($csrf === '' || !hash_equals($_SESSION['csrf'] ?? '', $csrf)) {
-    json_out(['ok' => false, 'message' => 'Invalid request. Refresh and try again.'], 419);
+    json_out(['ok' => false, 'message' => 'Invalid request. Refresh and try again.'], 403);
 }
 
 $message = trim((string) ($payload['message'] ?? ''));

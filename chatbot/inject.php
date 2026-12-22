@@ -4,7 +4,7 @@ if (PHP_SAPI === 'cli') return;
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) exit;   // block direct access
 
 $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
-if (preg_match('#/(api|chatbot)/#', $script) || str_ends_with($script, '/logout.php')) return;
+if (preg_match('#/(api|chatbot|account)/#', $script) || str_ends_with($script, '/logout.php')) return;
 
 foreach (headers_list() as $h) {
     $l = strtolower($h);
@@ -15,7 +15,7 @@ foreach (headers_list() as $h) {
 require_once dirname(__DIR__) . '/config/bootstrap.php';   // already loaded on most pages
 
 $cfg = [
-    'endpoint' => url('chatbot/chat.php'),
+    'url'      => url('chatbot/chat.php'),
     'csrf'     => csrf(),
     'uid'      => user()['id'] ?? 0,
     'name'     => explode(' ', user()['name'] ?? '')[0] ?: '',
