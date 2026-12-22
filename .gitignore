@@ -3,6 +3,7 @@
 !.env.example
 /vendor/
 composer.lock
+/node_modules/
 *.log
 .DS_Store
 .idea/

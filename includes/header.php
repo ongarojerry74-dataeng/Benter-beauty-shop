@@ -10,13 +10,7 @@ $dash = $dash ?? false;
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title ?? 'Benter Beauty Shop') ?> | Benter Beauty Shop</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Questrial&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = { theme: { extend: {
-  colors: { brand: { 50:'#faf5ff',100:'#f3e8ff',200:'#e9d5ff',300:'#d8b4fe',400:'#c084fc',500:'#a855f7',600:'#9333ea',700:'#7e22ce',800:'#6b21a8',900:'#581c87' } },
-  fontFamily: { heading: ['"Century Gothic"','Questrial','sans-serif'], body: ['Montserrat','sans-serif'] }
-}}};
-</script>
+<link href="<?= url('assets/css/tailwind.css') ?>?v=1" rel="stylesheet">
 <style>
   body{font-family:'Montserrat',sans-serif;overflow-x:hidden}
   h1,h2,h3,h4,.font-heading{font-family:'Century Gothic',Questrial,sans-serif}
