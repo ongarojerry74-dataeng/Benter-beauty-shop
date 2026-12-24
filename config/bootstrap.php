@@ -17,7 +17,11 @@ date_default_timezone_set('Africa/Nairobi');
 })();
 
 function env(string $k, mixed $d = null): mixed { return $_ENV[$k] ?? $d; }
-function url(string $p = ''): string { return rtrim((string) env('APP_URL', ''), '/') . '/' . ltrim($p, '/'); }
+function url(string $p = ''): string {
+    $base = rtrim((string) env('APP_URL', ''), '/');
+    if ($base !== '' && !preg_match('#^https?://#i', $base)) $base = 'http://' . $base;
+    return $base . '/' . ltrim($p, '/');
+}
 
 // ---- session ----
 if (session_status() === PHP_SESSION_NONE) {
