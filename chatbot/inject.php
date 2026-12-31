@@ -21,4 +21,4 @@ $cfg = [
     'name'     => explode(' ', user()['name'] ?? '')[0] ?: '',
 ];
 echo '<script>window.BENTER_CHAT=' . json_encode($cfg, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . ';</script>';
-echo '<script src="' . e(url('chatbot/chatbot.js')) . '" defer></script>';
+echo '<script src="' . e(url('chatbot/chatbot.js')) . '?v=4" defer></script>';

@@ -99,7 +99,11 @@
         body: JSON.stringify({ csrf: C.csrf, message: text, history: history.slice(-12) })
       });
       const d = await r.json().catch(() => ({}));
-      reply = d.message || 'Sorry, something went wrong. Please try again.';
+      reply = d.message || (r.status === 404
+        ? 'The assistant endpoint is unavailable. Refresh the page and try again.'
+        : r.status === 502
+          ? 'The assistant service is temporarily unavailable. Please try again shortly.'
+          : 'Sorry, something went wrong. Please try again.');
       ok = !!d.ok;
     } catch { reply = 'Network problem. Please check your connection and try again.'; }
 

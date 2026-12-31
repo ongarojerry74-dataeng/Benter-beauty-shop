@@ -130,9 +130,20 @@ if ($caFile !== '' && is_file($caFile)) {
     $curlOptions[CURLOPT_CAINFO] = $caFile;
 }
 curl_setopt_array($ch, $curlOptions);
-$res  = curl_exec($ch);
-$http = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-if ($res === false) { error_log('Chatbot cURL error: ' . curl_error($ch)); chat_out(false, 'I could not reach the assistant service. Please try again shortly.', 502); }
+$res = false;
+$http = 0;
+$curlError = '';
+for ($attempt = 1; $attempt <= 2; $attempt++) {
+    $res = curl_exec($ch);
+    $http = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlError = curl_error($ch);
+    if ($res !== false && $http > 0) break;
+    if ($attempt === 1) usleep(500000);
+}
+if ($res === false || $http === 0) {
+    error_log('Chatbot cURL error: ' . $curlError);
+    chat_out(false, 'I could not reach the assistant service. Please try again shortly.', 502);
+}
 
 $data = json_decode($res, true);
 if ($http !== 200) {
