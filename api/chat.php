@@ -46,7 +46,7 @@ $apiKey = trim((string) env('GROQ_API_KEY', ''));
 if ($apiKey === '') json_out(['ok' => false, 'message' => 'Chat is not configured yet.'], 503);
 
 $ch = curl_init('https://api.groq.com/openai/v1/chat/completions');
-curl_setopt_array($ch, [
+$curlOptions = [
     CURLOPT_POST           => true,
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_CONNECTTIMEOUT => 10,
@@ -64,7 +64,12 @@ curl_setopt_array($ch, [
         'reasoning_effort' => 'medium',
         'stream' => false,
     ]),
-]);
+];
+$caFile = (string) env('HTTP_CAFILE', (string) env('MAIL_CAFILE', ''));
+if ($caFile !== '' && is_file($caFile)) {
+    $curlOptions[CURLOPT_CAINFO] = $caFile;
+}
+curl_setopt_array($ch, $curlOptions);
 $response = curl_exec($ch);
 $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
 $curlError = curl_error($ch);

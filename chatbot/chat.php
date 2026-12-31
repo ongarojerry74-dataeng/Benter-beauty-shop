@@ -118,13 +118,18 @@ $payload = [
     'stream'                => false,
 ];
 $ch = curl_init('https://api.groq.com/openai/v1/chat/completions');
-curl_setopt_array($ch, [
+$curlOptions = [
     CURLOPT_POST           => true,
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_TIMEOUT        => 45,
     CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Authorization: Bearer ' . $key],
     CURLOPT_POSTFIELDS     => json_encode($payload),
-]);
+];
+$caFile = (string) env('HTTP_CAFILE', (string) env('MAIL_CAFILE', ''));
+if ($caFile !== '' && is_file($caFile)) {
+    $curlOptions[CURLOPT_CAINFO] = $caFile;
+}
+curl_setopt_array($ch, $curlOptions);
 $res  = curl_exec($ch);
 $http = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
 if ($res === false) { error_log('Chatbot cURL error: ' . curl_error($ch)); chat_out(false, 'I could not reach the assistant service. Please try again shortly.', 502); }

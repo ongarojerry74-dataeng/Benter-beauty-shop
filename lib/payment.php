@@ -19,6 +19,10 @@ function http_json(string $method, string $url, array $headers = [], ?array $bod
         error_log("HTTP error ({$method} {$url}): {$error}");
         return [];
     }
+    if ($status < 200 || $status >= 300) {
+        error_log("HTTP status {$status} ({$method} {$url}): " . substr((string) $res, 0, 500));
+        return [];
+    }
     $decoded = json_decode($res, true);
     if (!is_array($decoded)) {
         error_log("Invalid JSON response ({$method} {$url}, HTTP {$status}): " . substr($res, 0, 500));

@@ -9,23 +9,48 @@ function strong_password(string $p): bool { return strlen($p) >= 8 && preg_match
 function save_avatar(array $f, int $uid): array {
     if (($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return [false, 'Choose a photo first.'];
     if ($f['error'] !== UPLOAD_ERR_OK) return [false, 'Upload failed. Try a smaller image.'];
-    if ($f['size'] > 2 * 1024 * 1024) return [false, 'Photo must be 2 MB or smaller.'];
-    if (!is_uploaded_file($f['tmp_name'])) return [false, 'Invalid upload.'];
-    $mime = finfo_file(finfo_open(FILEINFO_MIME_TYPE), $f['tmp_name']);
+    if (($f['size'] ?? 0) > 2 * 1024 * 1024) return [false, 'Photo must be 2 MB or smaller.'];
+    $tmp = (string) ($f['tmp_name'] ?? '');
+    if ($tmp === '' || !is_uploaded_file($tmp)) return [false, 'Invalid upload.'];
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    if ($finfo === false) return [false, 'Could not inspect the photo.'];
+    $mime = finfo_file($finfo, $tmp);
+    finfo_close($finfo);
+    if ($mime === false) return [false, 'Could not inspect the photo.'];
     if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) return [false, 'Use a JPG, PNG or WebP image.'];
     if (!function_exists('imagecreatefromstring')) return [false, 'Enable the "gd" extension in php.ini to upload photos.'];
 
-    $img = @imagecreatefromstring((string) file_get_contents($f['tmp_name']));
+    $contents = file_get_contents($tmp);
+    if ($contents === false) return [false, 'Could not read the photo.'];
+    $img = @imagecreatefromstring($contents);
     if (!$img) return [false, 'That file is not a valid image.'];
     $w = imagesx($img); $h = imagesy($img); $s = min($w, $h);
+    if ($w < 1 || $h < 1) {
+        imagedestroy($img);
+        return [false, 'That file is not a valid image.'];
+    }
     $dst = imagecreatetruecolor(400, 400);
+    if (!$dst) {
+        imagedestroy($img);
+        return [false, 'Could not process the photo.'];
+    }
     imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
-    imagecopyresampled($dst, $img, 0, 0, intdiv($w - $s, 2), intdiv($h - $s, 2), 400, 400, $s, $s);
+    $resampled = imagecopyresampled($dst, $img, 0, 0, intdiv($w - $s, 2), intdiv($h - $s, 2), 400, 400, $s, $s);
+    imagedestroy($img);
+    if (!$resampled) {
+        imagedestroy($dst);
+        return [false, 'Could not process the photo.'];
+    }
 
     $dir = dirname(__DIR__) . '/uploads/avatars';
-    if (!is_dir($dir)) mkdir($dir, 0755, true);
+    if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+        imagedestroy($dst);
+        return [false, 'Could not prepare the photo directory.'];
+    }
     $name = "u{$uid}_" . bin2hex(random_bytes(6)) . '.jpg';
-    if (!imagejpeg($dst, "$dir/$name", 85)) return [false, 'Could not save the photo.'];
+    $saved = imagejpeg($dst, "$dir/$name", 85);
+    imagedestroy($dst);
+    if (!$saved) return [false, 'Could not save the photo.'];
     return [true, $name];
 }
 
